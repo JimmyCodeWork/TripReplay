@@ -1,7 +1,7 @@
 import { type Asset, type ClipId, isAssetReferenced, type Project, type StopId } from "@tripreplay/domain";
 import type { Command } from "./commands.ts";
 import { type StopSuggestion, suggestStop } from "./matching.ts";
-import type { MediaPort } from "./ports.ts";
+import type { MediaInfo, MediaPort } from "./ports.ts";
 import { createStore, type Listener } from "./store.ts";
 
 export type MediaFailureReason =
@@ -89,6 +89,9 @@ export async function prepareMusic<File>(
   return { type: "addMusic", asset: { ...info, id }, trackId: newId(), assetId: id };
 }
 
+/** The prefix of a content hash made from samples of a large file (see the media adapter). */
+const SAMPLED_HASH = "sha256-sampled:";
+
 export interface MediaImportOptions<File> {
   readonly files: readonly File[];
   readonly media: MediaPort<File>;
@@ -104,6 +107,11 @@ export interface MediaImportOptions<File> {
   readonly shrinkPhotos?: boolean;
   /** The same for videos, which takes much longer. */
   readonly shrinkVideos?: boolean;
+  /**
+   * The assets of the other saved trips, whose stored files an import shares instead of storing
+   * the same file again.
+   */
+  readonly otherAssets?: () => Promise<readonly Asset[]>;
 }
 
 export function createMediaImport<File>({
@@ -114,6 +122,7 @@ export function createMediaImport<File>({
   selectedStopId,
   shrinkPhotos = false,
   shrinkVideos = false,
+  otherAssets,
 }: MediaImportOptions<File>): MediaImport<File> {
   /** Every file of the import, the added ones after the first; `next` is the next one to read. */
   const queue: File[] = [...files];
@@ -148,43 +157,85 @@ export function createMediaImport<File>({
   };
 
   // Only files in use are duplicates. A file whose clips were all removed is still stored with the
-  // trip, and importing it again brings it back without storing it twice. Read when the import
-  // starts, and kept up to date for the files added later.
-  let known: { hashes: Set<string>; unused: Map<string, Asset> } | undefined;
+  // trip, and importing it again brings it back without storing it twice. A file that another trip
+  // already stores is shared with it instead of stored again. Read when the import starts, and kept
+  // up to date for the files added later.
+  let known:
+    | {
+        inUse: Map<string, Asset[]>;
+        unused: Map<string, Asset[]>;
+        others: Map<string, Asset[]>;
+      }
+    | undefined;
+  const byHash = (assets: readonly Asset[]) => {
+    const map = new Map<string, Asset[]>();
+    for (const asset of assets) map.set(asset.contentHash, [...(map.get(asset.contentHash) ?? []), asset]);
+    return map;
+  };
+
+  /**
+   * How a stored asset with the file's content hash relates to the file: the same file, a smaller
+   * copy of it, or neither. A hash of the whole file decides alone; a hash of samples, as of a long
+   * video, is confirmed by comparing every byte, so that a different file is never taken for it.
+   */
+  const relation = async (asset: Asset, file: File, info: MediaInfo): Promise<"same" | "smaller" | undefined> => {
+    if (asset.contentHash !== info.contentHash) return undefined;
+    if (!info.contentHash.startsWith(SAMPLED_HASH)) return asset.byteSize === info.byteSize ? "same" : "smaller";
+    if (asset.byteSize !== info.byteSize) return undefined;
+    return (await media.sameContent?.(file, asset.id)) === true ? "same" : undefined;
+  };
+  const find = async (candidates: readonly Asset[] | undefined, file: File, info: MediaInfo) => {
+    for (const asset of candidates ?? []) {
+      const found = await relation(asset, file, info);
+      if (found) return { asset, relation: found };
+    }
+    return undefined;
+  };
 
   /** Reads the files not read yet, the added ones included, then turns to review. */
   const drain = async () => {
     if (!known) {
       const current = project();
+      const own = new Set(current.assets.map((asset) => asset.id));
+      const elsewhere = (await otherAssets?.().catch(() => [])) ?? [];
       known = {
-        hashes: new Set(
-          current.assets.filter((asset) => isAssetReferenced(current, asset.id)).map((asset) => asset.contentHash),
-        ),
-        unused: new Map(
-          current.assets
-            .filter((asset) => !isAssetReferenced(current, asset.id))
-            .map((asset) => [asset.contentHash, asset]),
-        ),
+        inUse: byHash(current.assets.filter((asset) => isAssetReferenced(current, asset.id))),
+        unused: byHash(current.assets.filter((asset) => !isAssetReferenced(current, asset.id))),
+        others: byHash(elsewhere.filter((asset) => !own.has(asset.id))),
       };
     }
-    const { hashes, unused } = known;
+    const { inUse, unused, others } = known;
+    const use = (asset: Asset) => inUse.set(asset.contentHash, [...(inUse.get(asset.contentHash) ?? []), asset]);
     while (next < queue.length) {
       const index = next++;
       const file = queue[index] as File;
       if (controller.signal.aborted) return;
       try {
         const info = await media.inspect(file, controller.signal);
+        const shrinks = (info.kind === "photo" && shrinkPhotos) || (info.kind === "video" && shrinkVideos);
         // Music is added in the music tab, not to stops.
         if (info.kind === "audio") {
           update(index, (item) => ({ ...item, status: "unsupported" }));
-        } else if (hashes.has(info.contentHash)) {
+          store.setState((state) => ({ ...state, completed: state.completed + 1 }));
+          continue;
+        }
+        if (await find(inUse.get(info.contentHash), file, info)) {
           update(index, (item) => ({ ...item, status: "duplicate" }));
-        } else if (unused.has(info.contentHash)) {
-          hashes.add(info.contentHash);
-          const asset = unused.get(info.contentHash) as Asset;
+          store.setState((state) => ({ ...state, completed: state.completed + 1 }));
+          continue;
+        }
+        // The trip's own unused file, or another trip's: the same file, or a smaller copy of it
+        // where the import would make one anyway.
+        const reused =
+          (await find(unused.get(info.contentHash), file, info)) ??
+          (await find(others.get(info.contentHash), file, info).then((found) =>
+            found && (found.relation === "same" || shrinks) ? found : undefined,
+          ));
+        if (reused) {
+          use(reused.asset);
+          const asset = reused.asset;
           update(index, (item) => ({ ...item, status: "ready", asset, ...suggested(asset) }));
         } else {
-          hashes.add(info.contentHash);
           const id = newId();
           // The original's content hash stays, so that importing the original again is a duplicate.
           const shrunk =
@@ -202,6 +253,7 @@ export function createMediaImport<File>({
             ...(shrunk && info.kind === "photo" ? { rotation: 0 } : {}),
             id,
           } as Asset;
+          use(asset);
           update(index, (item) => ({ ...item, status: "ready", asset, ...suggested(asset) }));
         }
       } catch (error) {
