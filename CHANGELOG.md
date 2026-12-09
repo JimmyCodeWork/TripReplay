@@ -8,6 +8,7 @@ All notable changes to TripReplay are recorded here. The format follows [Keep a 
 
 ### Added
 
+- A photo or video that another trip already stores is shared with it when imported, instead of stored again, so that the same media in several trips takes its space once. Long videos, whose content hash comes from samples, are compared byte by byte before they are taken as the same, both for sharing and for duplicates in a trip.
 - **In the middle**, under **On the way** for a photo taken on the way, shows it in the middle at the size of the stop's photos while the line is drawn, instead of on the small card.
 - Playback speeds of 3× and 4× for the preview.
 - **Mute** beside a video's volume in the Media tab plays it without sound, in the preview and the export; the music is no longer lowered for it, and its volume is kept for when it is heard again.

@@ -148,6 +148,8 @@ On every layout, what the user chooses stays under the finger: when a click or a
 4. The trip's **time zone** is shown with a "Change" action, so that a wrong camera clock can be corrected for all items at once.
 5. "Finish import" adds the accepted and manually assigned items; "Cancel" adds nothing.
 
+A file already in the trip is skipped as a duplicate. A file that another trip already stores is not stored again: the trip shares that trip's stored file, and its storage is counted once. A file is the same as a stored one when its SHA-256 hash of the whole file matches; for files over 64 MB, whose hash comes from samples, every byte is also compared, so that a different file is never taken for a stored one. Another trip's smaller copy of the file is shared only where the import would make a smaller copy anyway.
+
 ## 5. Full-Screen Player
 
 - Only the recap is shown, at the selected aspect ratio, letterboxed on black. The timeline and its fields are left out, and the recap takes the height that the controls leave, so the controls stay on screen whatever their number of lines.

@@ -7,6 +7,24 @@ import { isHeif, readVideoMetadata, type VideoMetadata } from "./video-metadata.
 /** Files up to this size are hashed whole; larger ones from samples, see `contentHash`. */
 export const FULL_HASH_BYTES = 64 * 1024 * 1024;
 const SAMPLE_BYTES = 4 * 1024 * 1024;
+/** Bytes compared at a time by `sameBytes`, so that a long video is never read whole. */
+const COMPARE_BYTES = 8 * 1024 * 1024;
+
+/** Whether two files hold exactly the same bytes, read and compared in parts. */
+export async function sameBytes(a: Blob, b: Blob): Promise<boolean> {
+  if (a.size !== b.size) return false;
+  for (let at = 0; at < a.size; at += COMPARE_BYTES) {
+    const [x, y] = await Promise.all([
+      a.slice(at, at + COMPARE_BYTES).arrayBuffer(),
+      b.slice(at, at + COMPARE_BYTES).arrayBuffer(),
+    ]);
+    const left = new Uint8Array(x);
+    const right = new Uint8Array(y);
+    for (let i = 0; i < left.length; i++) if (left[i] !== right[i]) return false;
+  }
+  return true;
+}
+
 /** Longest wait for the browser to read a video's metadata. */
 const VIDEO_PROBE_MS = 15_000;
 
@@ -184,6 +202,10 @@ export function createMediaPort({ store }: MediaPortOptions): MediaPort<File> {
       }
     },
     discard: (id) => store.remove(id),
+    async sameContent(file, id) {
+      const stored = await store.open(id);
+      return stored !== undefined && (await sameBytes(file, stored));
+    },
     async shrinkVideo(file, signal) {
       // The video reader and writer load only when a video is made smaller.
       const { shrinkVideo } = await import("./shrink-video.ts");

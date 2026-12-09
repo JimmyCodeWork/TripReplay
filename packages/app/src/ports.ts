@@ -120,6 +120,11 @@ export interface MediaPort<File = unknown> {
   /** Removes a stored file that no project refers to, as after a cancelled import. */
   discard(id: AssetId): Promise<void>;
   /**
+   * Whether the stored file of asset `id` holds exactly the bytes of `file`, compared in parts;
+   * false when it is not stored. Absent where stored files cannot be read back.
+   */
+  sameContent?(file: File, id: AssetId): Promise<boolean>;
+  /**
    * A smaller copy of a photo for the recap (docs/adr/0011-smaller-media.md), or undefined when it
    * cannot be made or would not be noticeably smaller. Absent where photos cannot be shrunk.
    */

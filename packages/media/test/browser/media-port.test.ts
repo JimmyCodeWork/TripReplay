@@ -2,7 +2,7 @@ import { type AssetStore, MediaFailure } from "@tripreplay/app";
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { createFile, MP4BoxBuffer } from "mp4box";
 import { describe, expect, it } from "vitest";
-import { contentHash, createMediaPort, inspectMediaFile, shrinkPhoto } from "../../src/index.ts";
+import { contentHash, createMediaPort, inspectMediaFile, sameBytes, shrinkPhoto } from "../../src/index.ts";
 import { shrinkVideo } from "../../src/shrink-video.ts";
 import { withExif } from "../support/exif.ts";
 
@@ -143,6 +143,22 @@ describe("createMediaPort", () => {
     );
     await media.discard("a1");
     expect(store.files.size).toBe(0);
+  });
+
+  it("tells whether a stored file holds exactly the bytes of a file, part by part", async () => {
+    const store = new MemoryStore();
+    const media = createMediaPort({ store });
+    // Larger than one part of the comparison, with a single byte different near the end.
+    const bytes = new Uint8Array(9 * 1024 * 1024).map((_, i) => i % 251);
+    const changed = bytes.slice();
+    changed[changed.length - 10] = 7;
+    const original = new File([bytes], "long.mp4");
+    await media.store(original, "v1");
+    expect(await media.sameContent?.(new File([bytes.slice()], "copy.mp4"), "v1")).toBe(true);
+    expect(await media.sameContent?.(new File([changed], "edited.mp4"), "v1")).toBe(false);
+    expect(await media.sameContent?.(new File([bytes.slice(1)], "shorter.mp4"), "v1")).toBe(false);
+    expect(await media.sameContent?.(original, "missing")).toBe(false);
+    expect(await sameBytes(new Blob([]), new Blob([]))).toBe(true);
   });
 
   it("reports a file that cannot be stored", async () => {
