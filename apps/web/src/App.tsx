@@ -7,15 +7,18 @@ import {
   WORLD_REGION,
 } from "@tripreplay/app";
 import type { Locale, Translate } from "@tripreplay/i18n";
-import { LEGACY_PACKAGE_EXTENSION } from "@tripreplay/storage";
+import { LEGACY_PACKAGE_EXTENSION, PACKAGE_EXTENSION } from "@tripreplay/storage";
 import { formatBytes, MapsDialog, PlaceSearchBox, TripList } from "@tripreplay/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { type BackupProgress, backupTrip, inspectBackup, restoreBackup } from "./backup.ts";
+import { type BackupProgress, backupBaseName, backupTrip, inspectBackup, restoreBackup } from "./backup.ts";
 import { MapPreview } from "./MapPreview.tsx";
+import { NetworkPromptHost } from "./NetworkPromptHost.tsx";
 import { NoMapDialog } from "./NoMapDialog.tsx";
+import { askNetwork } from "./network-prompt.ts";
 import { PACKAGED } from "./platform.ts";
 import { SettingsDialog } from "./SettingsDialog.tsx";
 import type { Services } from "./services.ts";
+import { openShortLink } from "./short-link.ts";
 import { Workspace } from "./Workspace.tsx";
 
 export interface AppProps {
@@ -82,6 +85,7 @@ function MapsScreen({ services, locale, t }: AppProps) {
       <section className="app-preview">
         <PlaceSearchBox
           search={maps.placeSearch}
+          openShortLink={openShortLink}
           t={t}
           onSelect={({ location }) => {
             // Show the ready region that contains the place, so that its map is drawn.
@@ -104,6 +108,7 @@ function MapsScreen({ services, locale, t }: AppProps) {
         locate={locate}
         overview={WORLD_REGION}
         onMobileData={onMobileData}
+        confirmNetwork={() => askNetwork("maps")}
         locale={locale}
         t={t}
       />
@@ -149,10 +154,14 @@ export function App({ services, locale, t }: AppProps) {
     setStatus(t(key, { message: error instanceof Error ? error.message : String(error) }));
   /** A trip to back up, waiting for the user to choose full-size or smaller photos. */
   const [backingUp, setBackingUp] = useState<{ readonly id: string; readonly title: string } | undefined>();
+  /** The name the backup is saved under, without its ending; the trip title and date at first. */
+  const [backupName, setBackupName] = useState("");
   const askBackup = (id: string) => {
     setStatus(undefined);
     setWithVideos(false);
-    setBackingUp({ id, title: list.find((trip) => trip.id === id)?.title ?? "" });
+    const title = list.find((trip) => trip.id === id)?.title ?? "";
+    setBackupName(backupBaseName(title));
+    setBackingUp({ id, title });
   };
   const backup = (id: string, smaller: boolean) => {
     setBackingUp(undefined);
@@ -174,10 +183,11 @@ export function App({ services, locale, t }: AppProps) {
         setStatus(text);
       }
     };
-    backupTrip(services, id, t("backup.fileType"), { ...(shrink ? { shrink } : {}), onProgress }).then(
-      (saved) => setStatus(saved ? t("backup.done") : undefined),
-      failed("backup.failed"),
-    );
+    backupTrip(services, id, t("backup.fileType"), {
+      ...(shrink ? { shrink } : {}),
+      onProgress,
+      fileName: backupName,
+    }).then((saved) => setStatus(saved ? t("backup.done") : undefined), failed("backup.failed"));
   };
   const restore = (file: File, asCopy?: { title: string }) => {
     setConflict(undefined);
@@ -289,6 +299,16 @@ export function App({ services, locale, t }: AppProps) {
             <input type="checkbox" checked={withVideos} onChange={(event) => setWithVideos(event.target.checked)} />
             {t("backup.withVideos")}
           </label>
+          <label className="app-alert-option app-file-name">
+            {t("backup.fileName")}
+            <input
+              type="text"
+              value={backupName}
+              spellCheck={false}
+              onChange={(event) => setBackupName(event.target.value)}
+            />
+            <span aria-hidden="true">{PACKAGE_EXTENSION}</span>
+          </label>
           <div className="app-alert-actions">
             <button type="button" className="header-button" onClick={() => backup(backingUp.id, false)}>
               {t("backup.full")}
@@ -386,6 +406,7 @@ export function App({ services, locale, t }: AppProps) {
         />
       )}
       {screen.kind === "maps" && <MapsScreen services={services} locale={locale} t={t} />}
+      <NetworkPromptHost t={t} />
       <footer className="app-footer">
         {PACKAGED ? (
           <NoticesButton t={t} />

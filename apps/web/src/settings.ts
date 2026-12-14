@@ -26,6 +26,13 @@ export interface Settings {
   readonly journalView: "stop" | "day";
   /** The display language; undefined follows the browser's preferred languages. */
   readonly language: Locale | undefined;
+  /**
+   * Whether TripReplay asks before it uses the network for each purpose (network-prompt.ts):
+   * downloading and updating maps, checking for an update, and opening a map short link.
+   */
+  readonly askNetworkMaps: boolean;
+  readonly askNetworkUpdates: boolean;
+  readonly askNetworkShortLinks: boolean;
 }
 
 /** The distances offered for loading the detailed map first, in kilometres. */
@@ -42,6 +49,9 @@ const DEFAULTS: Settings = {
   mcpCode: "",
   journalView: "stop",
   language: undefined,
+  askNetworkMaps: true,
+  askNetworkUpdates: true,
+  askNetworkShortLinks: true,
 };
 
 const KEYS: Record<keyof Settings, string> = {
@@ -55,6 +65,9 @@ const KEYS: Record<keyof Settings, string> = {
   mcpCode: "tripreplay.mcpCode",
   journalView: "tripreplay.journalView",
   language: "tripreplay.language",
+  askNetworkMaps: "tripreplay.askNetwork.maps",
+  askNetworkUpdates: "tripreplay.askNetwork.updates",
+  askNetworkShortLinks: "tripreplay.askNetwork.shortLinks",
 };
 
 /** Turns a stored text into a setting's value, or undefined where it holds none or a wrong one. */

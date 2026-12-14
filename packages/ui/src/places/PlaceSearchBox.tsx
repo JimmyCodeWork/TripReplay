@@ -10,6 +10,12 @@ export interface PlaceSearchBoxProps {
   readonly onSelect: (place: { readonly location: LonLat; readonly name: string }) => void;
   /** Places already in the trip, offered first when their name matches, to add a place again. */
   readonly known?: readonly { readonly name: string; readonly location: LonLat }[] | undefined;
+  /**
+   * Opens a map short link with the network, after asking the user, and gives the full link it
+   * leads to; undefined when the user declined, and a rejection when it could not be opened.
+   * Absent where short links cannot be opened (the Web application), which asks for the full link.
+   */
+  readonly openShortLink?: ((url: string) => Promise<string | undefined>) | undefined;
 }
 
 /** Places of the trip shown above the map's results. */
@@ -35,7 +41,9 @@ type Results =
   | { readonly kind: "none" }
   | { readonly kind: "places"; readonly places: readonly PlaceMatch[] }
   | { readonly kind: "coordinates"; readonly location: LonLat; readonly name: string }
-  | { readonly kind: "shortLink" };
+  | { readonly kind: "shortLink"; readonly url: string }
+  | { readonly kind: "opening" }
+  | { readonly kind: "notOpened" };
 
 type LonLat = PlaceMatch["location"];
 
@@ -46,7 +54,7 @@ const coordinate = (value: number) => String(Math.round(value * 1e5) / 1e5);
  * Finds a place in the downloaded maps, or reads pasted coordinates and map links
  * (ADR 0006, decision 4). Nothing leaves the device.
  */
-export function PlaceSearchBox({ search, t, onSelect, known }: PlaceSearchBoxProps) {
+export function PlaceSearchBox({ search, t, onSelect, known, openShortLink }: PlaceSearchBoxProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Results>({ kind: "none" });
   const listId = useId();
@@ -63,7 +71,7 @@ export function PlaceSearchBox({ search, t, onSelect, known }: PlaceSearchBoxPro
       return;
     }
     if (pasted.kind === "shortLink") {
-      setResults({ kind: "shortLink" });
+      setResults({ kind: "shortLink", url: pasted.url });
       return;
     }
     let current = true;
@@ -82,6 +90,25 @@ export function PlaceSearchBox({ search, t, onSelect, known }: PlaceSearchBoxPro
     setQuery("");
   };
 
+  /** Opens the short link, then reads the place from the full link as if it had been pasted. */
+  const open = async (url: string) => {
+    if (!openShortLink) return;
+    setResults({ kind: "opening" });
+    let full: string | undefined;
+    try {
+      full = await openShortLink(url);
+    } catch {
+      setResults({ kind: "notOpened" });
+      return;
+    }
+    // Declined: the link stays offered.
+    if (full === undefined) return setResults({ kind: "shortLink", url });
+    const place = parseLocation(full);
+    if (place.kind === "location")
+      setResults({ kind: "coordinates", location: place.location, name: place.name ?? "" });
+    else setResults({ kind: "notOpened" });
+  };
+
   return (
     <div className={styles.box}>
       <input
@@ -94,7 +121,18 @@ export function PlaceSearchBox({ search, t, onSelect, known }: PlaceSearchBoxPro
         aria-controls={listId}
       />
       <ul id={listId} className={styles.results}>
-        {results.kind === "shortLink" && <li className={styles.note}>{t("search.shortLink")}</li>}
+        {results.kind === "shortLink" &&
+          (openShortLink ? (
+            <li>
+              <button type="button" className={styles.result} onClick={() => void open(results.url)}>
+                <span className={styles.label}>{t("search.openShortLink")}</span>
+              </button>
+            </li>
+          ) : (
+            <li className={styles.note}>{t("search.shortLink")}</li>
+          ))}
+        {results.kind === "opening" && <li className={styles.note}>{t("search.openingShortLink")}</li>}
+        {results.kind === "notOpened" && <li className={styles.note}>{t("search.shortLinkFailed")}</li>}
         {results.kind === "coordinates" && (
           <li>
             <button type="button" className={styles.result} onClick={() => choose(results.location, results.name)}>

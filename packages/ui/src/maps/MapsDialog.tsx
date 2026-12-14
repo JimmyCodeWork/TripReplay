@@ -30,6 +30,11 @@ export interface MapsDialogProps {
    * where the browser does not tell.
    */
   readonly onMobileData?: (() => boolean) | undefined;
+  /**
+   * Asks whether TripReplay may use the network, before a size check, an update or a check for
+   * updates; without it, the network is used without asking. The size is confirmed separately.
+   */
+  readonly confirmNetwork?: (() => Promise<boolean>) | undefined;
   readonly locale: Locale;
   readonly t: Translate;
 }
@@ -62,21 +67,38 @@ interface RowProps {
   readonly onToggleFavorite?: () => void;
   readonly manager: RegionManager<File>;
   readonly onMobileData?: (() => boolean) | undefined;
+  readonly confirmNetwork?: (() => Promise<boolean>) | undefined;
   readonly locale: Locale;
   readonly t: Translate;
 }
+
+/** Runs `action` once the network may be used. */
+const withNetwork = (confirm: (() => Promise<boolean>) | undefined, action: () => unknown) => async () => {
+  if (!confirm || (await confirm())) await action();
+};
 
 function percent(completed: number, total: number): number {
   return total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
 }
 
-function RegionRow({ region, entry, favorite, onToggleFavorite, manager, onMobileData, locale, t }: RowProps) {
+function RegionRow({
+  region,
+  entry,
+  favorite,
+  onToggleFavorite,
+  manager,
+  onMobileData,
+  confirmNetwork,
+  locale,
+  t,
+}: RowProps) {
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const size = (bytes: number) => formatBytes(locale, bytes);
   const name = t(`region.${region.id}` as MessageKey);
   const headingId = useId();
 
   const check = async () => {
+    if (confirmNetwork && !(await confirmNetwork())) return;
     setStep({ kind: "checking" });
     try {
       const estimate = await manager.estimate(region.bounds, region.id);
@@ -172,7 +194,13 @@ function RegionRow({ region, entry, favorite, onToggleFavorite, manager, onMobil
         const update = entry.update;
         if (update?.status.kind === "available") {
           status += ` · ${t("maps.status.updateAvailable", { release: update.release })}`;
-          actions.push(button("maps.action.update", () => void manager.update(region.id), true));
+          actions.push(
+            button(
+              "maps.action.update",
+              () => void withNetwork(confirmNetwork, () => manager.update(region.id))(),
+              true,
+            ),
+          );
         } else if (update?.status.kind === "downloading" || update?.status.kind === "paused") {
           const { completedBytes, totalBytes } = update.status;
           const key = update.status.kind === "downloading" ? "maps.status.downloading" : "maps.status.paused";
@@ -354,6 +382,7 @@ export function MapsDialog({
   locate,
   overview,
   onMobileData,
+  confirmNetwork,
   locale,
   t,
 }: MapsDialogProps) {
@@ -414,6 +443,7 @@ export function MapsDialog({
             entry={entries.find((entry) => entry.id === overview.id)}
             manager={manager}
             onMobileData={onMobileData}
+            confirmNetwork={confirmNetwork}
             locale={locale}
             t={t}
           />
@@ -473,6 +503,7 @@ export function MapsDialog({
             onToggleFavorite={() => onToggleFavorite(region.id)}
             manager={manager}
             onMobileData={onMobileData}
+            confirmNetwork={confirmNetwork}
             locale={locale}
             t={t}
           />
@@ -487,7 +518,11 @@ export function MapsDialog({
       <footer className={styles.footer}>
         <p>{t("maps.privacy")}</p>
         <p className={styles.attribution}>{t("maps.attribution")}</p>
-        <button type="button" className={styles.button} onClick={() => void manager.checkForUpdates()}>
+        <button
+          type="button"
+          className={styles.button}
+          onClick={() => void withNetwork(confirmNetwork, () => manager.checkForUpdates())()}
+        >
           {t("maps.action.checkUpdates")}
         </button>
       </footer>

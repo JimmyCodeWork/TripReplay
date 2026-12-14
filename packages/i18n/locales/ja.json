@@ -486,7 +486,7 @@
     "message": "座標 {lat}, {lon}"
   },
   "search.shortLink": {
-    "message": "短縮リンクは、そのサービスに接続しないと読み取れません。リンクを開いて、完全なアドレスをコピーしてください。"
+    "message": "短縮リンクは Android 版と Windows 版で開けます。ここでは、リンクを開いて完全なアドレスをコピーしてください。"
   },
   "common.save": {
     "message": "保存"
@@ -1420,5 +1420,56 @@
   },
   "media.enRouteCenteredHint": {
     "message": "線が引かれる間、このスポットの写真と同じ大きさで画面の中央に表示します。線の横の小さなカードには表示しません。"
+  },
+  "network.title": {
+    "message": "インターネット接続が必要です"
+  },
+  "network.maps": {
+    "message": "地図のダウンロードや更新では、Amazon Web Services 上の Overture Maps の公開ストレージに接続します。接続先には IP アドレスとダウンロードする地域が伝わります。ダウンロードの前には毎回サイズが表示されます。"
+  },
+  "network.updates": {
+    "message": "アップデートの確認では、TripReplay のウェブサイトに新しいバージョンを問い合わせます。サイトには IP アドレスと確認が行われたことが伝わります。"
+  },
+  "network.updatesFromGitHub": {
+    "message": "アップデートの確認では、GitHub（api.github.com）に TripReplay のリリースを問い合わせます。GitHub には IP アドレスと確認が行われたことが伝わります。"
+  },
+  "network.shortLinks": {
+    "message": "地図の短縮リンクを開くと、そのリンクをサービス（Google など）に送り、リンク先の場所を受け取ります。サービスには IP アドレスとこのリンクが伝わります。旅行のほかの内容は送られません。"
+  },
+  "network.remember": {
+    "message": "今後は確認しない（「設定」で変更できます）"
+  },
+  "network.use": {
+    "message": "インターネットを使う"
+  },
+  "settings.section.network": {
+    "message": "インターネット"
+  },
+  "settings.askNetworkMaps": {
+    "message": "地図のダウンロードと更新の前に確認する"
+  },
+  "settings.askNetworkUpdates": {
+    "message": "アップデートの確認の前に確認する"
+  },
+  "settings.askNetworkShortLinks": {
+    "message": "地図の短縮リンクを開く前に確認する"
+  },
+  "settings.askNetworkHint": {
+    "message": "地図をダウンロードしたあとは、TripReplay はインターネットなしで使えます。接続するのは、地図のダウンロード、アップデートの確認、Android 版と Windows 版での地図の短縮リンクを開くときなど、求められたときだけです。これらをオンにすると、接続先を先に説明します。オフにした用途では確認せずに接続します。地図のサイズはダウンロード前に必ず表示されます。"
+  },
+  "search.openShortLink": {
+    "message": "この短縮リンクを開いて場所を探す"
+  },
+  "search.openingShortLink": {
+    "message": "短縮リンクを開いています…"
+  },
+  "search.shortLinkFailed": {
+    "message": "短縮リンクを開けないか、場所を指していません。ブラウザーで開き、完全なアドレスをコピーしてください。"
+  },
+  "export.fileName": {
+    "message": "ファイル名"
+  },
+  "backup.fileName": {
+    "message": "ファイル名"
   }
 }

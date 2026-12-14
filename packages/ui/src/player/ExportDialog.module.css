@@ -89,3 +89,22 @@
   outline: 2px solid var(--color-accent, #b33a46);
   outline-offset: 2px;
 }
+
+/* The name the video is saved under, with its ending after the field. */
+.fileName {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.fileName input {
+  flex: 1;
+  min-width: 12ch;
+  padding: 4px 8px;
+  border: 1px solid var(--color-field, #7a857e);
+  border-radius: 6px;
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+}

@@ -53,6 +53,12 @@ export interface ExportDialogProps {
   readonly onSave: () => void;
   /** Saves the video as a download instead; without it the button is not shown. */
   readonly onDownload?: (() => void) | undefined;
+  /**
+   * The name the video is saved under, without its ending, which the user can change before
+   * saving; without it no name is asked. A save dialog may still change it.
+   */
+  readonly fileName?: string | undefined;
+  readonly onFileName?: ((name: string) => void) | undefined;
   readonly locale: Locale;
   readonly t: Translate;
 }
@@ -77,6 +83,8 @@ export function ExportDialog({
   onClose,
   onSave,
   onDownload,
+  fileName,
+  onFileName,
   locale,
   t,
 }: ExportDialogProps) {
@@ -170,6 +178,13 @@ export function ExportDialog({
               ? t("export.saved")
               : t("export.done", { size: formatBytes(locale, state.bytes) })}
         </p>
+      )}
+      {state.kind === "done" && !state.saved && fileName !== undefined && onFileName && (
+        <label className={styles.fileName}>
+          <span>{t("export.fileName")}</span>
+          <input type="text" value={fileName} spellCheck={false} onChange={(event) => onFileName(event.target.value)} />
+          <span aria-hidden="true">.mp4</span>
+        </label>
       )}
       {state.kind === "failed" && (
         <p className={styles.error} role="alert">

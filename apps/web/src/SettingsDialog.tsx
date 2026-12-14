@@ -1,7 +1,7 @@
 import type { Locale, Translate } from "@tripreplay/i18n";
 import { SettingsPanel, StorageSummary, type StorageUsage } from "@tripreplay/ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { NATIVE } from "./platform.ts";
+import { NATIVE, PACKAGED } from "./platform.ts";
 import type { Services } from "./services.ts";
 import { PRELOAD_NEAR_KM, updateSettings, useSettings } from "./settings.ts";
 import { measureStorage } from "./storage-usage.ts";
@@ -76,6 +76,7 @@ export function SettingsDialog({ services, locale, t }: SettingsDialogProps) {
               shrinkVideos: services.media.shrinkVideo !== undefined,
               agentTools: modelContext() !== undefined,
               mcp: !NATIVE,
+              shortLinks: PACKAGED,
             }}
             storage={<StorageSummary usage={storage} locale={locale} t={t} />}
             about={<UpdateCheck t={t} />}

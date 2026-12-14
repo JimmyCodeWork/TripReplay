@@ -15,6 +15,10 @@ export interface SettingsValues {
   readonly journalView: "stop" | "day";
   /** The display language; undefined follows the browser. */
   readonly language: Locale | undefined;
+  /** Whether TripReplay asks before using the network for maps, update checks and short links. */
+  readonly askNetworkMaps: boolean;
+  readonly askNetworkUpdates: boolean;
+  readonly askNetworkShortLinks: boolean;
 }
 
 export interface SettingsPanelProps {
@@ -27,6 +31,8 @@ export interface SettingsPanelProps {
     readonly shrinkVideos: boolean;
     readonly agentTools: boolean;
     readonly mcp: boolean;
+    /** Whether map short links can be opened here, with the network (the installed applications). */
+    readonly shortLinks?: boolean;
   };
   /** The Storage section's content, such as a `StorageSummary`; left out when undefined. */
   readonly storage?: ReactNode;
@@ -240,6 +246,28 @@ export function SettingsPanel({
             checked={values.shrinkVideos}
             onChange={(shrinkVideos) => onChange({ shrinkVideos })}
             note={note("caution", "media.shrinkVideos", "media.shrinkVideosHint")}
+          />
+        )}
+      </fieldset>
+
+      <fieldset className={styles.section}>
+        <legend>{t("settings.section.network")}</legend>
+        <Toggle
+          label={t("settings.askNetworkMaps")}
+          checked={values.askNetworkMaps}
+          onChange={(askNetworkMaps) => onChange({ askNetworkMaps })}
+          note={note("help", "settings.section.network", "settings.askNetworkHint")}
+        />
+        <Toggle
+          label={t("settings.askNetworkUpdates")}
+          checked={values.askNetworkUpdates}
+          onChange={(askNetworkUpdates) => onChange({ askNetworkUpdates })}
+        />
+        {offers.shortLinks && (
+          <Toggle
+            label={t("settings.askNetworkShortLinks")}
+            checked={values.askNetworkShortLinks}
+            onChange={(askNetworkShortLinks) => onChange({ askNetworkShortLinks })}
           />
         )}
       </fieldset>

@@ -8,6 +8,9 @@ All notable changes to TripReplay are recorded here. The format follows [Keep a 
 
 ### Added
 
+- Before downloading or updating maps, checking for updates or opening a short map link, TripReplay says that it needs the internet and what it connects to, and asks first. **Don't ask again** turns each question off, and **Settings → Internet** turns it back on; the size of a map is still shown before each download ([ADR 0018](docs/adr/0018-network-prompts-and-short-links.md)).
+- The Android and Windows applications open a pasted short map link, such as `maps.app.goo.gl/…` from Google Maps' Share button, to find the place it leads to.
+- The exported video and a backup can be renamed before saving; the name starts with the trip's name and today's date.
 - A photo or video that another trip already stores is shared with it when imported, instead of stored again, so that the same media in several trips takes its space once. Long videos, whose content hash comes from samples, are compared byte by byte before they are taken as the same, both for sharing and for duplicates in a trip.
 - **In the middle**, under **On the way** for a photo taken on the way, shows it in the middle at the size of the stop's photos while the line is drawn, instead of on the small card.
 - Playback speeds of 3× and 4× for the preview.

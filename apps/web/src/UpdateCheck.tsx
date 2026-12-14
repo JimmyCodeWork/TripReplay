@@ -10,6 +10,7 @@ export function UpdateCheck({ t }: { readonly t: Translate }) {
     setChecking(true);
     setResult(undefined);
     void checkForUpdate().then((found) => {
+      // Undefined when the user chose not to use the network.
       setResult(found);
       setChecking(false);
     });

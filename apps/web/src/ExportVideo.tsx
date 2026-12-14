@@ -4,6 +4,7 @@ import type { MapFiles } from "@tripreplay/map";
 import type { RecapLabels } from "@tripreplay/renderer";
 import { ExportDialog, type ExportFileSize, type ExportQuality, type ExportState } from "@tripreplay/ui";
 import { useEffect, useRef, useState } from "react";
+import { safeFileName } from "./backup.ts";
 import {
   canExport,
   ExportFailure,
@@ -56,6 +57,8 @@ export function ExportVideo({
 }: ExportVideoProps) {
   const [quality, setQuality] = useState<ExportQuality>("1080p");
   const [fileSize, setFileSize] = useState<ExportFileSize>("standard");
+  /** The name the video is saved under, without ".mp4": the trip title and date unless changed. */
+  const [fileName, setFileName] = useState(() => videoFileName(title).replace(/\.mp4$/, ""));
   const [state, setState] = useState<ExportState>({ kind: "checking" });
   const controller = useRef<AbortController | undefined>(undefined);
   const result = useRef<ExportResult | undefined>(undefined);
@@ -124,7 +127,8 @@ export function ExportVideo({
     const done = result.current;
     if (!done) return;
     try {
-      const outcome = await saveVideo(done.file, videoFileName(title), t("export.fileType"), { download });
+      const name = fileName.trim() ? `${safeFileName(fileName)}.mp4` : videoFileName(title);
+      const outcome = await saveVideo(done.file, name, t("export.fileType"), { download });
       if (outcome !== "cancelled")
         setState({ kind: "done", bytes: done.file.size, saved: true, downloaded: outcome === "downloaded" });
     } catch (error) {
@@ -150,6 +154,8 @@ export function ExportVideo({
       onClose={close}
       onSave={() => void save()}
       onDownload={NATIVE ? undefined : () => void save(true)}
+      fileName={fileName}
+      onFileName={setFileName}
       locale={locale}
       t={t}
     />

@@ -42,6 +42,7 @@ import { animationClock, createRecapSurface } from "./recap-surface.ts";
 import { useSystemReducedMotion } from "./SettingsDialog.tsx";
 import type { Services } from "./services.ts";
 import { updateSettings, useSettings } from "./settings.ts";
+import { openShortLink } from "./short-link.ts";
 import { agentBridge } from "./web-mcp.ts";
 
 const scheduler: Scheduler = {
@@ -451,6 +452,7 @@ function EditorView({ editor, services, locale, t, onClose }: EditorViewProps) {
                 }}
                 shownDay={itineraryDay}
                 onShowDay={setItineraryDay}
+                openShortLink={openShortLink}
                 locale={locale}
                 t={t}
               />

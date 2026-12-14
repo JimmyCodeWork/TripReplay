@@ -486,7 +486,7 @@
     "message": "座標 {lat}, {lon}"
   },
   "search.shortLink": {
-    "message": "短網址必須連線至其服務才能解析。請開啟連結後，改為複製完整網址。"
+    "message": "短網址可在 Android 與 Windows 應用程式中開啟。在這裡，請開啟連結並複製完整網址。"
   },
   "common.save": {
     "message": "儲存"
@@ -1420,5 +1420,56 @@
   },
   "media.enRouteCenteredHint": {
     "message": "畫線時將這張照片以與景點照片相同的大小顯示在畫面中央，而不是顯示在路線旁的小卡片上。"
+  },
+  "network.title": {
+    "message": "需要網路連線"
+  },
+  "network.maps": {
+    "message": "下載或更新地圖會連線到 Overture Maps 位於 Amazon Web Services 的公開儲存空間，對方可得知您的 IP 位址及下載的區域。每次下載前仍會顯示檔案大小。"
+  },
+  "network.updates": {
+    "message": "檢查更新會向 TripReplay 的網站詢問是否有新版本，網站可得知您的 IP 位址以及有人進行了檢查。"
+  },
+  "network.updatesFromGitHub": {
+    "message": "檢查更新會向 GitHub（api.github.com）查詢 TripReplay 的發行版本，GitHub 可得知您的 IP 位址以及有人進行了檢查。"
+  },
+  "network.shortLinks": {
+    "message": "開啟地圖短網址會把這個連結送到它的服務（例如 Google），由對方回覆連結指向的地點。對方可得知您的 IP 位址與這個連結；旅行中的其他內容都不會傳送。"
+  },
+  "network.remember": {
+    "message": "不再詢問（可在「設定」中變更）"
+  },
+  "network.use": {
+    "message": "使用網路"
+  },
+  "settings.section.network": {
+    "message": "網路"
+  },
+  "settings.askNetworkMaps": {
+    "message": "下載與更新地圖前先詢問"
+  },
+  "settings.askNetworkUpdates": {
+    "message": "檢查更新前先詢問"
+  },
+  "settings.askNetworkShortLinks": {
+    "message": "開啟地圖短網址前先詢問"
+  },
+  "settings.askNetworkHint": {
+    "message": "下載地圖後，TripReplay 不需要網路即可使用。只有在您要求時才會連線：下載地圖、檢查更新，以及在 Android 與 Windows 應用程式中開啟地圖短網址。開啟這些選項時，連線前會先說明要連到哪裡；關閉某一項後，該用途就不再詢問直接連線。地圖下載前一律會顯示檔案大小。"
+  },
+  "search.openShortLink": {
+    "message": "開啟這個短網址以找出地點"
+  },
+  "search.openingShortLink": {
+    "message": "正在開啟短網址…"
+  },
+  "search.shortLinkFailed": {
+    "message": "無法開啟這個短網址，或它沒有指向任何地點。請改在瀏覽器中開啟並複製完整網址。"
+  },
+  "export.fileName": {
+    "message": "檔名"
+  },
+  "backup.fileName": {
+    "message": "檔名"
   }
 }
