@@ -16,6 +16,9 @@ const values: SettingsValues = {
   mcp: false,
   journalView: "stop",
   language: undefined,
+  askNetworkMaps: true,
+  askNetworkUpdates: true,
+  askNetworkShortLinks: true,
 };
 
 function setup(offers = { shrinkVideos: true, agentTools: true, mcp: true }, forget?: () => void) {
@@ -48,6 +51,7 @@ describe("SettingsPanel", () => {
       "播放與地圖",
       "編輯",
       "匯入",
+      "網路",
       "代理工具",
     ]);
     expect(checkbox(view, "先讀取地圖").checked).toBe(true);
@@ -86,6 +90,27 @@ describe("SettingsPanel", () => {
       { language: "ja" },
       { language: undefined },
     ]);
+  });
+
+  it("lets the user choose to be asked before each use of the network", async () => {
+    const changes: Partial<SettingsValues>[] = [];
+    const panel = (shortLinks: boolean) => (
+      <SettingsPanel
+        values={values}
+        onChange={(change) => void changes.push(change)}
+        nearKmChoices={[25]}
+        offers={{ shrinkVideos: false, agentTools: false, mcp: false, shortLinks }}
+        t={createTranslator("zh-TW")}
+      />
+    );
+    const view = await render(panel(true));
+    await act(async () => checkbox(view, "下載與更新地圖前先詢問").click());
+    await act(async () => checkbox(view, "開啟地圖短網址前先詢問").click());
+    expect(changes).toEqual([{ askNetworkMaps: false }, { askNetworkShortLinks: false }]);
+    cleanup();
+    const web = await render(panel(false));
+    expect(web.textContent).not.toContain("短網址");
+    expect(checkbox(web, "檢查更新前先詢問").checked).toBe(true);
   });
 
   it("explains with ? and cautions with !, in a dialog", async () => {
@@ -137,6 +162,7 @@ describe("SettingsPanel", () => {
       "播放與地圖",
       "編輯",
       "匯入",
+      "網路",
     ]);
     expect(view.textContent).not.toContain("縮小影片");
     expect(forgotten).toBe(0);

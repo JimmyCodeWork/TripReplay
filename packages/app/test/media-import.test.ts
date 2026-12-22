@@ -102,6 +102,13 @@ class FakeMedia implements MediaPort<{ name: string; info?: MediaInfo }> {
     this.stored.delete(id);
     this.discarded.push(id);
   }
+  /** Stored assets whose bytes differ from every file, as two long videos alike in their samples. */
+  readonly differing = new Set<string>();
+  readonly compared: string[] = [];
+  async sameContent(_file: { name: string }, id: string) {
+    this.compared.push(id);
+    return !this.differing.has(id);
+  }
 }
 
 function setup(files: { name: string; info?: MediaInfo }[], project = kyoto(), selectedStopId?: string) {
@@ -116,6 +123,114 @@ function setup(files: { name: string; info?: MediaInfo }[], project = kyoto(), s
   });
   return { media, session, project };
 }
+
+describe("sharing files with other trips", () => {
+  const SAMPLED = "sha256-sampled:long";
+  const video = (contentHash: string, byteSize: number): MediaInfo =>
+    ({
+      kind: "video",
+      contentHash,
+      fileName: "long.mp4",
+      mimeType: "video/mp4",
+      byteSize,
+      width: 1920,
+      height: 1080,
+      rotation: 0,
+      durationUs: 60_000_000,
+      hasAudio: true,
+    }) as MediaInfo;
+  const stored = (info: MediaInfo, id: string) => ({ ...info, id }) as Project["assets"][number];
+
+  function share(
+    files: { name: string; info?: MediaInfo }[],
+    others: Project["assets"][number][],
+    options: { shrinkPhotos?: boolean; differing?: string[] } = {},
+  ) {
+    const media = new FakeMedia();
+    for (const id of options.differing ?? []) media.differing.add(id);
+    let next = 0;
+    const project = kyoto();
+    const session = createMediaImport({
+      files,
+      media,
+      project: () => project,
+      newId: () => `id${++next}`,
+      selectedStopId: "station",
+      otherAssets: async () => others,
+      ...(options.shrinkPhotos ? { shrinkPhotos: true } : {}),
+    });
+    return { media, session, project };
+  }
+
+  it("uses another trip's stored file instead of storing the same file again", async () => {
+    const { media, session, project } = share([{ name: "a" }], [stored(photo("a"), "other-a")]);
+    await session.run();
+    expect(session.getState().items[0]).toMatchObject({ status: "ready", asset: { id: "other-a" } });
+    expect(media.stored.size).toBe(0);
+    // A hash of the whole file decides alone.
+    expect(media.compared).toEqual([]);
+    const command = await session.finish();
+    if (command?.type !== "importMedia") throw new Error("no command");
+    expect(command.assets.map((a) => a.id)).toEqual(["other-a"]);
+    expect(applyCommand(project, command).clips.at(-1)?.assetId).toBe("other-a");
+    // Its file is not removed when the import ends.
+    expect(media.discarded).toEqual([]);
+  });
+
+  it("compares every byte of a long video before sharing it, and stores it when they differ", async () => {
+    const same = share([{ name: "v", info: video(SAMPLED, 900e6) }], [stored(video(SAMPLED, 900e6), "other-v")]);
+    await same.session.run();
+    expect(same.media.compared).toEqual(["other-v"]);
+    expect(same.session.getState().items[0]?.asset?.id).toBe("other-v");
+
+    const alike = share([{ name: "v", info: video(SAMPLED, 900e6) }], [stored(video(SAMPLED, 900e6), "other-v")], {
+      differing: ["other-v"],
+    });
+    await alike.session.run();
+    expect(alike.session.getState().items[0]?.asset?.id).toBe("id1");
+    expect(alike.media.stored.has("id1")).toBe(true);
+
+    // A different size is never the same file, without reading it.
+    const sized = share([{ name: "v", info: video(SAMPLED, 900e6) }], [stored(video(SAMPLED, 800e6), "other-v")]);
+    await sized.session.run();
+    expect(sized.media.compared).toEqual([]);
+    expect(sized.session.getState().items[0]?.asset?.id).toBe("id1");
+  });
+
+  it("shares another trip's smaller copy only where the import would make one anyway", async () => {
+    const smaller = stored({ ...photo("a"), byteSize: 200 } as MediaInfo, "other-small");
+    const plain = share([{ name: "a" }], [smaller]);
+    await plain.session.run();
+    expect(plain.session.getState().items[0]?.asset?.id).toBe("id1");
+    const shrinking = share([{ name: "a" }], [smaller], { shrinkPhotos: true });
+    await shrinking.session.run();
+    expect(shrinking.session.getState().items[0]?.asset?.id).toBe("other-small");
+  });
+
+  it("counts a long video in the trip as a duplicate only when every byte is the same", async () => {
+    let project = kyoto();
+    const existing = stored(video(SAMPLED, 900e6), "v1");
+    project = applyCommand(project, {
+      type: "importMedia",
+      assets: [existing],
+      clips: [{ id: "c1" as never, stopId: "station", assetId: "v1" }],
+    });
+    const run = async (differing: string[]) => {
+      const media = new FakeMedia();
+      for (const id of differing) media.differing.add(id);
+      const session = createMediaImport<{ name: string; info?: MediaInfo }>({
+        files: [{ name: "v", info: video(SAMPLED, 900e6) }],
+        media,
+        project: () => project,
+        newId: () => "new",
+      });
+      await session.run();
+      return session.getState().items[0]?.status;
+    };
+    expect(await run([])).toBe("duplicate");
+    expect(await run(["v1"])).toBe("ready");
+  });
+});
 
 describe("shrinking photos at import", () => {
   it("stores the smaller copy with its size, and keeps the original's hash for duplicates", async () => {

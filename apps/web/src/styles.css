@@ -474,3 +474,19 @@ a.primary-button {
   display: inline-block;
   text-decoration: none;
 }
+
+/* The name a backup is saved under, with its ending after the field. */
+.app-file-name {
+  flex-wrap: wrap;
+}
+
+.app-file-name input {
+  flex: 1;
+  min-width: 12ch;
+  padding: 4px 8px;
+  border: 1px solid var(--color-field);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}

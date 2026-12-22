@@ -3,8 +3,12 @@ import { isValidLonLat, type LonLat } from "@tripreplay/domain";
 /** What pasted text says about a place, read without any network request (ADR 0006). */
 export type LocationInput =
   | { readonly kind: "location"; readonly location: LonLat; readonly name?: string }
-  /** A short link such as maps.app.goo.gl, which only its service can resolve; ask for the full link. */
-  | { readonly kind: "shortLink" }
+  /**
+   * A short link such as maps.app.goo.gl, which only its service can resolve: the installed
+   * applications can open it with the user's consent; elsewhere, ask for the full link. `url` is
+   * the link with its scheme.
+   */
+  | { readonly kind: "shortLink"; readonly url: string }
   | { readonly kind: "none" };
 
 const NONE: LocationInput = { kind: "none" };
@@ -139,7 +143,7 @@ function fromGeoUri(text: string): { location: LonLat; name?: string } | undefin
 export function parseLocation(input: string): LocationInput {
   const text = input.trim();
   if (text === "") return NONE;
-  if (SHORT_LINK.test(text)) return { kind: "shortLink" };
+  if (SHORT_LINK.test(text)) return { kind: "shortLink", url: /^https?:\/\//i.test(text) ? text : `https://${text}` };
   if (/^geo:/i.test(text)) {
     const found = fromGeoUri(text);
     return found ? { kind: "location", ...found } : NONE;

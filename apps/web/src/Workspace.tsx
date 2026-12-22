@@ -42,6 +42,7 @@ import { animationClock, createRecapSurface } from "./recap-surface.ts";
 import { useSystemReducedMotion } from "./SettingsDialog.tsx";
 import type { Services } from "./services.ts";
 import { updateSettings, useSettings } from "./settings.ts";
+import { openShortLink } from "./short-link.ts";
 import { agentBridge } from "./web-mcp.ts";
 
 const scheduler: Scheduler = {
@@ -238,6 +239,15 @@ function EditorView({ editor, services, locale, t, onClose }: EditorViewProps) {
       selectedStopId: selected?.id,
       shrinkPhotos,
       shrinkVideos,
+      // Files already stored with another trip are shared with it instead of stored again.
+      otherAssets: async () => {
+        const assets = [];
+        for (const summary of await services.projects.list()) {
+          if (summary.id === editor.getState().project.trip.id) continue;
+          assets.push(...((await services.projects.load(summary.id))?.assets ?? []));
+        }
+        return assets;
+      },
     });
     playback.pause();
     setImporting(session);
@@ -442,6 +452,7 @@ function EditorView({ editor, services, locale, t, onClose }: EditorViewProps) {
                 }}
                 shownDay={itineraryDay}
                 onShowDay={setItineraryDay}
+                openShortLink={openShortLink}
                 locale={locale}
                 t={t}
               />

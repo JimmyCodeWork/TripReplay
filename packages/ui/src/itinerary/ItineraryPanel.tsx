@@ -25,6 +25,8 @@ export interface ItineraryPanelProps {
    */
   readonly shownDay?: string | undefined;
   readonly onShowDay?: ((day: string | undefined) => void) | undefined;
+  /** Opens a map short link, as in `PlaceSearchBox`; absent where it cannot be opened. */
+  readonly openShortLink?: ((url: string) => Promise<string | undefined>) | undefined;
   readonly locale: Locale;
   readonly t: Translate;
 }
@@ -77,6 +79,7 @@ export function ItineraryPanel({
   onOpen,
   shownDay: keptDay,
   onShowDay,
+  openShortLink,
   locale,
   t,
 }: ItineraryPanelProps) {
@@ -335,7 +338,7 @@ export function ItineraryPanel({
             onChange={(event) => event.target.value && setDate(event.target.value)}
           />
         </label>
-        <PlaceSearchBox search={search} t={t} onSelect={add} known={project.stops} />
+        <PlaceSearchBox search={search} t={t} onSelect={add} known={project.stops} openShortLink={openShortLink} />
       </div>
       {project.stops.length === 0 && <p className={styles.empty}>{t("itinerary.empty")}</p>}
       <DayChips

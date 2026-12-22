@@ -66,8 +66,14 @@ describe("parseLocation", () => {
   });
 
   it("reports short links, which only their service can resolve", () => {
-    expect(parseLocation("https://maps.app.goo.gl/AbCdEf123")).toEqual({ kind: "shortLink" });
-    expect(parseLocation("maps.app.goo.gl/AbCdEf123")).toEqual({ kind: "shortLink" });
+    expect(parseLocation("https://maps.app.goo.gl/AbCdEf123")).toEqual({
+      kind: "shortLink",
+      url: "https://maps.app.goo.gl/AbCdEf123",
+    });
+    expect(parseLocation("maps.app.goo.gl/AbCdEf123")).toEqual({
+      kind: "shortLink",
+      url: "https://maps.app.goo.gl/AbCdEf123",
+    });
   });
 
   it("finds nothing in text that is not a location", () => {

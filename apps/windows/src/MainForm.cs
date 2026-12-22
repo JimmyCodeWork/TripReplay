@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -75,7 +76,41 @@ internal sealed class MainForm : Form
             e.Cancel = true;
             OpenOutside(e.Uri);
         };
+        core.WebMessageReceived += async (_, e) => await AnswerAsync(core, e);
         core.Navigate($"https://{Host}/index.html");
+    }
+
+    /// <summary>
+    /// Answers the page's requests: <c>{ type: "openShortLink", id, url }</c> opens a map short
+    /// link and answers <c>{ type: "shortLinkOpened", id, url }</c>, with a null url where it could
+    /// not be opened. Messages from any other page are ignored.
+    /// </summary>
+    private static async Task AnswerAsync(CoreWebView2 core, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!e.Source.StartsWith($"https://{Host}/", StringComparison.OrdinalIgnoreCase)) return;
+        string? id;
+        string? url;
+        try
+        {
+            using var message = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = message.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("type", out var type)
+                || type.GetString() != "openShortLink") return;
+            id = root.TryGetProperty("id", out var idValue) ? idValue.GetString() : null;
+            url = root.TryGetProperty("url", out var urlValue) ? urlValue.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            return;
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+        if (id is null || url is null) return;
+        var opened = await ShortLinks.OpenAsync(url);
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "shortLinkOpened", id, url = opened }));
     }
 
     /// <summary>Whether a navigation stays in the application: its own pages, and files it makes, such as downloads.</summary>

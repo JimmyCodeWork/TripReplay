@@ -648,7 +648,7 @@
     "description": "Search result for pasted coordinates or a map link; lat and lon are numbers."
   },
   "search.shortLink": {
-    "message": "Short links cannot be read without a connection to their service. Open the link and copy the full address instead.",
+    "message": "Short links can be opened in the Android and Windows applications. Here, open the link and copy the full address instead.",
     "description": "Shown when a short map link such as maps.app.goo.gl is pasted into the search box."
   },
   "common.save": {
@@ -1894,5 +1894,73 @@
   "media.enRouteCenteredHint": {
     "message": "Shows this photo in the middle, as large as the stop's photos, while the line is drawn, instead of on the small card beside it.",
     "description": "Tooltip of the In the middle checkbox."
+  },
+  "network.title": {
+    "message": "This needs the internet",
+    "description": "Title of the question asked before TripReplay uses the network."
+  },
+  "network.maps": {
+    "message": "Downloading or updating maps connects to Overture Maps' public storage on Amazon Web Services, which learns your IP address and which areas you download. The size is shown before each download.",
+    "description": "Network question before maps are downloaded, updated or checked for updates."
+  },
+  "network.updates": {
+    "message": "Checking for updates asks TripReplay's website for a new version. The site learns your IP address and that a check was made.",
+    "description": "Network question before the Web application checks for an update."
+  },
+  "network.updatesFromGitHub": {
+    "message": "Checking for updates asks GitHub (api.github.com) for TripReplay's releases. GitHub learns your IP address and that a check was made.",
+    "description": "Network question before the Android or Windows application checks for an update."
+  },
+  "network.shortLinks": {
+    "message": "Opening a short map link sends it to its service, such as Google, which answers with the place it leads to. The service learns your IP address and this link; nothing else from your trip is sent.",
+    "description": "Network question before a short map link is opened."
+  },
+  "network.remember": {
+    "message": "Don't ask again (you can change this in Settings)",
+    "description": "Checkbox of the network question."
+  },
+  "network.use": {
+    "message": "Use the internet",
+    "description": "Button that lets TripReplay use the network this time."
+  },
+  "settings.section.network": {
+    "message": "Internet",
+    "description": "Heading of the Settings section about asking before using the network."
+  },
+  "settings.askNetworkMaps": {
+    "message": "Ask before downloading and updating maps",
+    "description": "Setting: ask before maps use the network."
+  },
+  "settings.askNetworkUpdates": {
+    "message": "Ask before checking for updates",
+    "description": "Setting: ask before an update check."
+  },
+  "settings.askNetworkShortLinks": {
+    "message": "Ask before opening short map links",
+    "description": "Setting: ask before a short map link is opened."
+  },
+  "settings.askNetworkHint": {
+    "message": "TripReplay works without the internet once maps are downloaded. It connects only for what you ask: downloading maps, checking for updates and, in the Android and Windows applications, opening short map links. With these on, it first says what it connects to; with one off, it connects for that without asking. The size of a map is always shown before it is downloaded.",
+    "description": "Explanation of the Internet section, shown by its ?."
+  },
+  "search.openShortLink": {
+    "message": "Open this short link to find the place",
+    "description": "Result offered for a pasted short map link in the Android and Windows applications."
+  },
+  "search.openingShortLink": {
+    "message": "Opening the short link…",
+    "description": "Shown while a short map link is opened."
+  },
+  "search.shortLinkFailed": {
+    "message": "The short link could not be opened or leads to no place. Open it in a browser and copy the full address instead.",
+    "description": "Shown when a short map link could not be opened."
+  },
+  "export.fileName": {
+    "message": "File name",
+    "description": "Field with the name the exported video is saved under."
+  },
+  "backup.fileName": {
+    "message": "File name",
+    "description": "Field with the name the backup is saved under."
   }
 }

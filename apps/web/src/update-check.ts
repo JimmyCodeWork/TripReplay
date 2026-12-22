@@ -1,4 +1,5 @@
 import { newerRelease, type Release } from "@tripreplay/app";
+import { askNetwork } from "./network-prompt.ts";
 import { PACKAGED } from "./platform.ts";
 
 /** TripReplay's version, from the root package.json. */
@@ -72,7 +73,8 @@ async function checkReleases(): Promise<UpdateResult> {
  * worker, the Android and Windows applications, whose files are in their packages, against the
  * releases on GitHub.
  */
-export async function checkForUpdate(): Promise<UpdateResult> {
+export async function checkForUpdate(): Promise<UpdateResult | undefined> {
+  if (!(await askNetwork("updates"))) return undefined;
   try {
     return await (PACKAGED ? checkReleases() : checkSite());
   } catch {

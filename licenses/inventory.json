@@ -427,14 +427,14 @@
     }
   },
   "nuget": {
-    "Microsoft.NETCore.App.Host.win-x64@10.0.15": {
+    "Microsoft.NETCore.App.Host.win-x64@10.0.16": {
       "declared": "MIT",
       "category": "code",
       "homepage": "https://github.com/dotnet/runtime",
       "packageFiles": ["LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT"],
       "note": "The program's host (TripReplay.exe). Its third-party notices list only permissive licenses."
     },
-    "Microsoft.NETCore.App.Runtime.win-x64@10.0.15": {
+    "Microsoft.NETCore.App.Runtime.win-x64@10.0.16": {
       "declared": "MIT",
       "category": "code",
       "homepage": "https://github.com/dotnet/runtime",
@@ -448,7 +448,7 @@
       "packageFiles": ["LICENSE.txt", "NOTICE.txt"],
       "note": "The WebView2 SDK and its loader. The WebView2 Runtime it uses is part of Windows and is not bundled (docs/license-policy.md §2)."
     },
-    "Microsoft.WindowsDesktop.App.Runtime.win-x64@10.0.15": {
+    "Microsoft.WindowsDesktop.App.Runtime.win-x64@10.0.16": {
       "declared": "MIT",
       "category": "code",
       "homepage": "https://github.com/dotnet/windowsdesktop",

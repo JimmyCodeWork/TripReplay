@@ -22,7 +22,7 @@ afterEach(() => {
   container?.remove();
 });
 
-async function render(results: readonly PlaceMatch[]) {
+async function render(results: readonly PlaceMatch[], openShortLink?: (url: string) => Promise<string | undefined>) {
   const queries: string[] = [];
   const selected: { location: { lon: number; lat: number }; name: string }[] = [];
   const search: PlaceSearch = {
@@ -35,7 +35,14 @@ async function render(results: readonly PlaceMatch[]) {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root?.render(<PlaceSearchBox search={search} t={createTranslator("zh-TW")} onSelect={(p) => selected.push(p)} />);
+    root?.render(
+      <PlaceSearchBox
+        search={search}
+        t={createTranslator("zh-TW")}
+        onSelect={(p) => selected.push(p)}
+        openShortLink={openShortLink}
+      />,
+    );
   });
   return { view: container, queries, selected };
 }
@@ -77,5 +84,31 @@ describe("PlaceSearchBox", () => {
     await type(view, "https://maps.app.goo.gl/AbC123");
     expect(items(view)[0]).toContain("短網址");
     expect(queries).toEqual([]);
+  });
+
+  it("opens a short link where it can, and offers the place it leads to", async () => {
+    const opened: string[] = [];
+    let answer: string | undefined =
+      "https://www.google.com/maps/place/%E9%87%91%E9%96%A3%E5%AF%BA/@35.0394,135.7292,17z/data=!3m1!4b1";
+    const { view, selected } = await render([], async (url) => {
+      opened.push(url);
+      if (answer === "fail") throw new Error("offline");
+      return answer;
+    });
+    await type(view, "maps.app.goo.gl/AbC123");
+    expect(items(view)).toEqual(["開啟這個短網址以找出地點"]);
+    await act(async () => (view.querySelector("li button") as HTMLButtonElement).click());
+    expect(opened).toEqual(["https://maps.app.goo.gl/AbC123"]);
+    expect(items(view)[0]).toBe("金閣寺");
+    await act(async () => (view.querySelector("li button") as HTMLButtonElement).click());
+    expect(selected).toEqual([{ location: { lon: 135.7292, lat: 35.0394 }, name: "金閣寺" }]);
+    // Declined: the link stays offered. Failed: the user is told.
+    answer = undefined;
+    await type(view, "maps.app.goo.gl/AbC124");
+    await act(async () => (view.querySelector("li button") as HTMLButtonElement).click());
+    expect(items(view)).toEqual(["開啟這個短網址以找出地點"]);
+    answer = "fail";
+    await act(async () => (view.querySelector("li button") as HTMLButtonElement).click());
+    expect(items(view)[0]).toContain("無法開啟這個短網址");
   });
 });

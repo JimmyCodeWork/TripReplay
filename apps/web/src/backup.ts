@@ -41,14 +41,24 @@ async function* counted(
   }
 }
 
-/** A file name from the trip title, without characters that file systems reject. */
-export function backupFileName(title: string, date = new Date()): string {
-  const safe =
-    [...title]
+/** `text` without the characters that file systems reject, or `fallback` when nothing is left. */
+export function safeFileName(text: string, fallback = "TripReplay"): string {
+  return (
+    [...text]
       .filter((c) => c.charCodeAt(0) >= 0x20 && !'\\/:*?"<>|'.includes(c))
       .join("")
-      .trim() || "TripReplay";
-  return `${safe} ${date.toISOString().slice(0, 10)}${PACKAGE_EXTENSION}`;
+      .trim() || fallback
+  );
+}
+
+/** The name a backup is offered under, without its ending: the trip title and today's date. */
+export function backupBaseName(title: string, date = new Date()): string {
+  return `${safeFileName(title)} ${date.toISOString().slice(0, 10)}`;
+}
+
+/** A file name from the trip title, without characters that file systems reject. */
+export function backupFileName(title: string, date = new Date()): string {
+  return `${backupBaseName(title, date)}${PACKAGE_EXTENSION}`;
 }
 
 /** The trip with its media as stored. */
@@ -134,6 +144,8 @@ export async function backupTrip(
   options: {
     readonly shrink?: "photos" | "photosAndVideos";
     readonly onProgress?: (progress: BackupProgress) => void;
+    /** The file's name as the user wrote it, without its ending; the trip title and date otherwise. */
+    readonly fileName?: string;
   } = {},
 ): Promise<boolean> {
   const project = await services.projects.load(tripId);
@@ -141,7 +153,9 @@ export async function backupTrip(
   const chunks = options.shrink
     ? smallerPackage(services, project, options.shrink === "photosAndVideos", options.onProgress)
     : wholePackage(services, project, options.onProgress);
-  const name = backupFileName(project.trip.title);
+  const name = options.fileName?.trim()
+    ? `${safeFileName(options.fileName)}${PACKAGE_EXTENSION}`
+    : backupFileName(project.trip.title);
   if (NATIVE) {
     const { saveFile } = await import("./native-save.ts");
     return saveFile(name, "application/zip", chunks);
